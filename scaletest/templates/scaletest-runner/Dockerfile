@@ -5,7 +5,7 @@
 # Future improvements will include versioning and including the version
 # in the template push.
 
-FROM codercom/enterprise-base:ubuntu@sha256:22837dba6f92f075c29797652699df748ec223e04dc87627f3d2bae0a6bce7bd
+FROM codercom/enterprise-base:ubuntu@sha256:33d4a3cd209f2ad966e84846a2633615d193c2f6ece7603d4d05125b2e728e9e
 
 ARG DEBIAN_FRONTEND=noninteractive
 
