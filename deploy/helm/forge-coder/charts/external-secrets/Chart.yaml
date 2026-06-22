@@ -1,0 +1,15 @@
+apiVersion: v2
+name: forge-external-secrets
+description: |
+  External Secrets Operator configuration for the Forge distro.
+  Defines a ClusterSecretStore pointing at OpenBao for LLM provider key
+  management (FORGE-105, PP-10).
+type: application
+version: 0.1.0
+appVersion: "0.9.0"
+keywords:
+  - forge
+  - external-secrets
+  - openbao
+  - secrets
+dependencies: []

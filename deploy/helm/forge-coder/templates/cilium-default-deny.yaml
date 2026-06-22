@@ -1,0 +1,24 @@
+# Cilium default-deny egress policy for Forge workspace namespaces.
+# This is a template rendered by 'forge/boundary.RenderCiliumPolicy'.
+# To regenerate: go run ./cmd/forge-boundary-render/main.go
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: forge-boundary-default-deny
+  namespace: {{ .Values.workspaceNamespace | default "coder-workspaces" }}
+  labels:
+    app.kubernetes.io/managed-by: forge-coder
+spec:
+  endpointSelector: {}
+  egressDeny:
+    - toEntities:
+        - world
+  egress:
+    - toEntities:
+        - kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP

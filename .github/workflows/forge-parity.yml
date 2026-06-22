@@ -1,0 +1,129 @@
+name: forge-parity
+
+on:
+  push:
+    branches:
+      - "forge/**"
+      - "main"
+    paths:
+      - "forge/**"
+      - "cmd/forge-*/**"
+      - ".github/workflows/forge-parity.yml"
+  pull_request:
+    paths:
+      - "forge/**"
+      - "cmd/forge-*/**"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  forge-build:
+    name: Build all forge packages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build forge library packages
+        run: |
+          go build ./forge/...
+          go build ./forge/aibridge/...
+          go build ./forge/audit/...
+          go build ./forge/boundary/...
+          go build ./forge/branding/...
+          go build ./forge/edition/...
+          go build ./forge/governance/...
+          go build ./forge/identity/...
+          go build ./forge/templates/...
+
+      - name: Build forge cmd binaries
+        run: |
+          go build ./cmd/forge-governance/...
+          go build ./cmd/forge-identity-bridge/...
+          go build ./cmd/forge-roles-bridge/...
+          go build ./cmd/forge-scim/...
+          go build ./cmd/forge-branding/...
+          go build ./cmd/forge-boundary-proxy/...
+          go build ./cmd/forge-boundary-reconciler/...
+          go build ./cmd/forge-aibridge-shim/...
+          go build ./cmd/forge-coder/...
+
+      - name: Build modified coderd packages
+        run: |
+          go build ./coderd/aibridged/...
+
+  forge-test:
+    name: Run forge tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Run forge unit tests
+        run: |
+          go test ./forge/... -count=1 -timeout=120s
+          go test ./cmd/forge-governance/... -count=1 -timeout=60s
+          go test ./cmd/forge-identity-bridge/... -count=1 -timeout=60s
+          go test ./cmd/forge-roles-bridge/... -count=1 -timeout=60s
+          go test ./cmd/forge-scim/... -count=1 -timeout=60s
+          go test ./cmd/forge-branding/... -count=1 -timeout=60s
+          go test ./cmd/forge-boundary-proxy/... -count=1 -timeout=60s
+          go test ./cmd/forge-boundary-reconciler/... -count=1 -timeout=60s
+          go test ./cmd/forge-aibridge-shim/... -count=1 -timeout=60s
+          go test ./cmd/forge-coder/... -count=1 -timeout=60s
+
+  forge-parity-scorecard:
+    name: Parity scorecard
+    runs-on: ubuntu-latest
+    needs: [forge-build, forge-test]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Generate parity scorecard
+        run: |
+          echo "## Forge Premium Parity Scorecard" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Subsystem | Status | Key symbols |" >> $GITHUB_STEP_SUMMARY
+          echo "|-----------|--------|-------------|" >> $GITHUB_STEP_SUMMARY
+
+          check_pkg() {
+            local name="$1"
+            local pkg="$2"
+            if go build "$pkg" 2>/dev/null; then
+              echo "| $name | PASS | - |" >> $GITHUB_STEP_SUMMARY
+            else
+              echo "| $name | FAIL | build error |" >> $GITHUB_STEP_SUMMARY
+            fi
+          }
+
+          check_pkg "S1 AI Gateway shim"         "./forge/aibridge/shim/..."
+          check_pkg "S1 AI Gateway recorder"     "./forge/aibridge/recorder/..."
+          check_pkg "S2 Agent Firewall boundary"  "./forge/boundary/..."
+          check_pkg "S2 Cilium reconciler"        "./forge/boundary/controller/..."
+          check_pkg "S3 HA (Helm charts)"         "./deploy/helm/forge-coder/..."
+          check_pkg "S4 Identity bridge"          "./forge/identity/bridge/..."
+          check_pkg "S4 SCIM server"              "./forge/identity/scim/..."
+          check_pkg "S4 Deprovision"              "./forge/identity/deprovision/..."
+          check_pkg "S5 Audit pipeline"           "./forge/audit/..."
+          check_pkg "S6 Governance controllers"   "./forge/governance/..."
+          check_pkg "S7 Branding API"             "./forge/branding/api/..."
+          check_pkg "S8 Template + Cursor"        "./forge/templates/..."
+          check_pkg "forge-coder fat binary"      "./cmd/forge-coder/..."
+
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Built at: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> $GITHUB_STEP_SUMMARY

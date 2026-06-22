@@ -1,0 +1,37 @@
+apiVersion: v2
+name: forge-coder
+description: |
+  Forge Coder meta-chart. Installs Coder CE plus all Forge premium-parity
+  sidecars (AI Gateway, Agent Firewall, SCIM bridge, branding API,
+  governance controllers, identity bridge) in a single helm install.
+  Implements FORGE-302 (PP-12, HA+Scale umbrella).
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+keywords:
+  - forge
+  - coder
+  - ai-gateway
+  - agent-firewall
+  - governance
+home: https://github.com/coder/coder
+maintainers:
+  - name: Forge
+    email: forge@coder.com
+dependencies:
+  # Coder CE — the upstream open-source platform.
+  # Pin to a known-good version; update in lock file after testing.
+  - name: coder
+    version: ">=2.0.0"
+    repository: "https://helm.coder.com/v2"
+    condition: coder.enabled
+  # Forge AI Gateway subchart (LiteLLM proxy).
+  - name: forge-ai-gateway
+    version: "0.1.0"
+    repository: "file://charts/ai-gateway"
+    condition: aiGateway.enabled
+  # Forge Agent Firewall (boundary proxy) subchart.
+  - name: forge-boundary-proxy
+    version: "0.1.0"
+    repository: "file://charts/boundary-proxy"
+    condition: boundaryProxy.enabled

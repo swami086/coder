@@ -1,0 +1,15 @@
+Forge AI Gateway deployed!
+
+Access the gateway at:
+{{- if .Values.ingress.enabled }}
+  https://{{ .Values.ingress.host }}/v1
+{{- else }}
+  kubectl port-forward svc/{{ include "forge-ai-gateway.fullname" . }} 4000:{{ .Values.service.port }}
+  http://localhost:4000/v1
+{{- end }}
+
+Workspace agents should set:
+  OPENAI_BASE_URL=https://{{ .Values.ingress.host }}/v1
+  OPENAI_API_KEY=$CODER_SESSION_TOKEN
+
+See deploy/helm/forge-coder/values-aibridge.yaml for coderd integration.

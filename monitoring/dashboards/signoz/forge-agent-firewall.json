@@ -1,0 +1,47 @@
+{
+  "id": "forge-agent-firewall",
+  "title": "Forge Agent Firewall",
+  "description": "S2 Agent Firewall dashboard. Shows egress allow/deny rates, workspace attributions, and SIEM fan-out health.",
+  "tags": ["forge", "boundary", "agent-firewall"],
+  "version": "1.0.0",
+  "panels": [
+    {
+      "id": "egress-decisions",
+      "title": "Egress Decisions",
+      "description": "Allow vs deny rate across all workspace agents.",
+      "type": "timeseries",
+      "targets": [
+        {
+          "query": "rate(forge_boundary_decisions_total{allowed=\"true\"}[5m])",
+          "legend": "Allowed/s"
+        },
+        {
+          "query": "rate(forge_boundary_decisions_total{allowed=\"false\"}[5m])",
+          "legend": "Denied/s"
+        }
+      ]
+    },
+    {
+      "id": "top-denied-hosts",
+      "title": "Top Denied Hosts",
+      "description": "Most-frequently denied destination hosts. Review for allow-list additions.",
+      "type": "table",
+      "targets": [
+        {
+          "query": "topk(10, sum by (host) (increase(forge_boundary_decisions_total{allowed=\"false\"}[1h])))",
+          "legend": "{{host}}"
+        }
+      ]
+    },
+    {
+      "id": "deny-spike-alert",
+      "title": "Deny Spike Alert",
+      "description": "Alert when deny rate exceeds threshold (5/min) — possible agent policy violation.",
+      "type": "alert",
+      "condition": "rate(forge_boundary_decisions_total{allowed=\"false\"}[5m]) > 5",
+      "message": "Agent firewall deny spike detected"
+    }
+  ],
+  "time": {"from": "now-1h", "to": "now"},
+  "refresh": "10s"
+}

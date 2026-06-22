@@ -1,0 +1,19 @@
+apiVersion: v2
+name: forge-ai-gateway
+description: |
+  Forge AI Gateway — LiteLLM proxy with auth/provenance shim for the
+  Forge Coder distro. Implements Coder Premium AI Governance Add-On parity
+  (PP-10, FORGE-101).
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+keywords:
+  - forge
+  - ai-gateway
+  - litellm
+  - coder
+home: https://github.com/coder/coder
+maintainers:
+  - name: Forge
+    email: forge@coder.com
+dependencies: []

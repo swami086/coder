@@ -1,0 +1,29 @@
+# Forge Boundary/Agent Firewall Helm values overlay (S2)
+# Apply with: helm upgrade forge-coder ./helm/coder -f values-boundary.yaml
+# Requires: ESO secret 'forge-boundary-secret' in the coder namespace.
+
+coderd:
+  env:
+    # OTLP endpoint for boundary SIEM fan-out (injected from ESO)
+    - name: FORGE_BOUNDARY_SIEM
+      valueFrom:
+        secretKeyRef:
+          name: forge-boundary-secret
+          key: otlp-endpoint
+          optional: true
+    # Wazuh endpoint for boundary events (injected from ESO)
+    - name: FORGE_BOUNDARY_WAZUH
+      valueFrom:
+        secretKeyRef:
+          name: forge-boundary-secret
+          key: wazuh-endpoint
+          optional: true
+
+# ConfigMap name for the egress allow-list policy.
+boundaryPolicyConfigMap: "forge-boundary-policy"
+
+# HTTP CONNECT proxy configuration (S2 Agent Firewall, FORGE-201).
+boundaryProxy:
+  siemEndpoint: ""
+  wazuhEndpoint: ""
+  listenAddr: ":8888"

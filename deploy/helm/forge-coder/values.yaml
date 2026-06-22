@@ -1,0 +1,94 @@
+# forge-coder umbrella chart values.
+# Override per-environment with additional -f files.
+
+# ── Coder CE ─────────────────────────────────────────────────────────────────
+coder:
+  enabled: true
+  # Subchart values are passed under the subchart key.
+  # Full list: https://github.com/coder/coder/tree/main/helm
+  replicaCount: 3
+
+  resources:
+    requests:
+      cpu: "1"
+      memory: "3Gi"
+    limits:
+      cpu: "4"
+      memory: "12Gi"
+
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 2
+
+  postgres:
+    host: "forge-postgres-rw.coder.svc.cluster.local"
+    port: 5432
+    database: "coder"
+    passwordSecret:
+      name: forge-postgres-secret
+      key: password
+    sslmode: "require"
+
+  # Forge hooks: enable FORGE_AIBRIDGE + ForgeAuditor via env vars.
+  env:
+    - name: FORGE_AIBRIDGE
+      value: "1"
+    - name: FORGE_AI_BUDGET_ENFORCE
+      value: "0"
+    - name: FORGE_AUDIT
+      value: "1"
+    - name: FORGE_EDITION
+      value: "community"   # Set to "enterprise" to enable hard enforcement
+    - name: FORGE_MCP_POLICY_PATH
+      value: "/etc/forge/mcp-policy.yaml"
+
+  extraVolumeMounts:
+    - name: forge-mcp-policy
+      mountPath: /etc/forge
+      readOnly: true
+
+  extraVolumes:
+    - name: forge-mcp-policy
+      configMap:
+        name: forge-mcp-policy
+
+# ── Forge AI Gateway ─────────────────────────────────────────────────────────
+aiGateway:
+  enabled: true
+  # Values passed to the forge-ai-gateway subchart.
+  replicaCount: 2
+  ingress:
+    enabled: true
+    host: ai-gateway.forge.internal
+    tls:
+      enabled: true
+      secretName: forge-ai-gateway-tls
+  litellm:
+    existingSecret: "forge-gateway-litellm-key"
+    database:
+      existingSecret: "forge-gateway-pg"
+
+# ── Forge Agent Firewall ──────────────────────────────────────────────────────
+boundaryProxy:
+  enabled: true
+  # Values passed to the forge-boundary-proxy subchart.
+  proxy:
+    listenAddr: ":8888"
+    policyConfigMap: "forge-boundary-policy"
+
+# ── External Provisioners ─────────────────────────────────────────────────────
+# Managed separately via values-ha.yaml; documented here for discoverability.
+externalProvisioners:
+  enabled: false   # Deploy separately; see values-ha.yaml
+
+# ── Workspace Proxy ───────────────────────────────────────────────────────────
+# Regional proxies; deploy separately via values-ha.yaml.
+workspaceProxy:
+  enabled: false
+
+# ── Global defaults (applied to all subcharts) ────────────────────────────────
+global:
+  # Image pull secrets shared across all subcharts.
+  imagePullSecrets: []
+  # Cluster domain suffix.
+  clusterDomain: cluster.local

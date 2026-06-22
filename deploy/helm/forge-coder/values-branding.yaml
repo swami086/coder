@@ -1,0 +1,7 @@
+# Forge Branding / White-Label Helm values overlay (S7)
+forgeBranding:
+  enabled: true
+  defaultProfile:
+    appName: "Forge"
+    logoURL: "https://your-cdn.example.com/forge-logo.png"
+    serviceBanner: ""

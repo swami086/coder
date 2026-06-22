@@ -1,0 +1,23 @@
+# Forge Audit & Governance Helm values overlay (S5)
+coderd:
+  env:
+    - name: FORGE_AUDIT
+      value: "1"
+    - name: FORGE_AUDIT_OTLP_ENDPOINT
+      valueFrom:
+        secretKeyRef:
+          name: forge-audit-secret
+          key: otlp-endpoint
+          optional: true
+    - name: FORGE_AUDIT_WAZUH_ENDPOINT
+      valueFrom:
+        secretKeyRef:
+          name: forge-audit-secret
+          key: wazuh-endpoint
+          optional: true
+    - name: FORGE_AUDIT_WORM_BUCKET
+      valueFrom:
+        secretKeyRef:
+          name: forge-audit-secret
+          key: worm-bucket-url
+          optional: true

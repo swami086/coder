@@ -1,0 +1,14 @@
+Forge External Secrets ClusterSecretStore deployed!
+
+This configures ESO to fetch secrets from OpenBao at:
+  {{ .Values.openbao.server }}
+
+To enable provider key injection in the AI Gateway:
+  helm upgrade forge-ai-gateway ./charts/ai-gateway \
+    --set externalSecrets.enabled=true \
+    --set externalSecrets.secretStore.name=forge-openbao
+
+Verify the ClusterSecretStore is ready:
+  kubectl get clustersecretstore forge-openbao
+
+If status shows "Invalid", check OpenBao connectivity and auth role.

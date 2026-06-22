@@ -1,0 +1,12 @@
+dependencies:
+- name: coder
+  repository: https://helm.coder.com/v2
+  version: 2.20.0
+- name: forge-ai-gateway
+  repository: file://charts/ai-gateway
+  version: 0.1.0
+- name: forge-boundary-proxy
+  repository: file://charts/boundary-proxy
+  version: 0.1.0
+generated: "2026-06-22T00:00:00.000000000Z"
+digest: sha256:placeholder-run-helm-dep-update-to-regenerate

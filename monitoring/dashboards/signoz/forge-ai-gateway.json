@@ -1,0 +1,119 @@
+{
+  "id": "forge-ai-gateway",
+  "title": "Forge AI Gateway",
+  "description": "AI Governance dashboard for the Forge AI Gateway (S1, PP-10). Shows LLM request rates, token usage, cost attribution, budget enforcement, and MCP policy denials.",
+  "tags": ["forge", "ai-gateway", "governance"],
+  "version": "1.0.0",
+  "panels": [
+    {
+      "id": "requests-rate",
+      "title": "LLM Request Rate",
+      "description": "Requests per second to the AI Gateway, by user and model.",
+      "type": "timeseries",
+      "targets": [
+        {
+          "query": "rate(forge_ai_requests_total[5m])",
+          "legend": "{{model}} / {{user}}"
+        }
+      ],
+      "unit": "reqps"
+    },
+    {
+      "id": "token-usage",
+      "title": "Token Usage",
+      "description": "Input and output tokens per minute.",
+      "type": "timeseries",
+      "targets": [
+        {
+          "query": "rate(forge_ai_tokens_total{direction=\"input\"}[5m]) * 60",
+          "legend": "Input tokens/min"
+        },
+        {
+          "query": "rate(forge_ai_tokens_total{direction=\"output\"}[5m]) * 60",
+          "legend": "Output tokens/min"
+        }
+      ],
+      "unit": "tokens/min"
+    },
+    {
+      "id": "cost-by-user",
+      "title": "Cumulative Cost by User (USD)",
+      "description": "Total AI spend per user. Useful for identifying high-consumption users before budget limits are hit.",
+      "type": "bar",
+      "targets": [
+        {
+          "query": "topk(10, sum by (user) (forge_ai_cost_usd_total))",
+          "legend": "{{user}}"
+        }
+      ],
+      "unit": "USD"
+    },
+    {
+      "id": "budget-blocks",
+      "title": "Budget Enforcement Blocks",
+      "description": "Rate of requests blocked by the budget gate (Enterprise enforce mode). Non-zero means users are hitting limits.",
+      "type": "stat",
+      "targets": [
+        {
+          "query": "rate(forge_ai_budget_block_total[1h])",
+          "legend": "Blocks/hour"
+        }
+      ],
+      "unit": "blocks/h",
+      "thresholds": [
+        {"value": 0, "color": "green"},
+        {"value": 1, "color": "yellow"},
+        {"value": 10, "color": "red"}
+      ]
+    },
+    {
+      "id": "mcp-denials",
+      "title": "MCP Policy Denials",
+      "description": "MCP tool calls denied by the allow-list policy. Spikes indicate agents attempting to use unapproved tools.",
+      "type": "timeseries",
+      "targets": [
+        {
+          "query": "rate(forge_ai_mcp_denied_total[5m])",
+          "legend": "{{server}}/{{tool}}"
+        }
+      ],
+      "unit": "denials/s"
+    },
+    {
+      "id": "p95-latency",
+      "title": "p95 Gateway Latency",
+      "description": "95th percentile end-to-end latency through the AI Gateway (shim + LiteLLM + provider). High values indicate provider slowness.",
+      "type": "timeseries",
+      "targets": [
+        {
+          "query": "histogram_quantile(0.95, rate(forge_ai_request_duration_seconds_bucket[5m]))",
+          "legend": "p95 latency"
+        }
+      ],
+      "unit": "s"
+    }
+  ],
+  "variables": [
+    {
+      "name": "user",
+      "type": "query",
+      "query": "label_values(forge_ai_requests_total, user)",
+      "label": "User",
+      "multi": true,
+      "includeAll": true
+    },
+    {
+      "name": "model",
+      "type": "query",
+      "query": "label_values(forge_ai_requests_total, model)",
+      "label": "Model",
+      "multi": false,
+      "includeAll": true
+    }
+  ],
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "refresh": "30s"
+}

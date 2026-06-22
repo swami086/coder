@@ -1,0 +1,9 @@
+Forge Agent Firewall boundary proxy deployed.
+
+Configure workspace agents to use the proxy by setting in the
+forge-kubernetes template:
+  HTTP_PROXY=http://localhost:{{ trimPrefix ":" .Values.proxy.listenAddr }}
+  HTTPS_PROXY=http://localhost:{{ trimPrefix ":" .Values.proxy.listenAddr }}
+
+To add hosts to the allow-list, edit values.defaultPolicy.allowed_hosts
+and upgrade the release.

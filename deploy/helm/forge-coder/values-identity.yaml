@@ -1,0 +1,68 @@
+# Forge Identity & Access Helm values overlay
+# Apply with: helm upgrade forge-coder ./helm/coder -f values-identity.yaml
+
+coderd:
+  env:
+    - name: CODER_OIDC_ISSUER_URL
+      value: "https://keycloak.example.com/realms/forge"
+    - name: CODER_OIDC_CLIENT_ID
+      value: "forge-coder"
+    - name: CODER_OIDC_CLIENT_SECRET
+      valueFrom:
+        secretKeyRef:
+          name: forge-oidc-secret
+          key: client-secret
+    - name: CODER_OIDC_SCOPES
+      value: "openid,profile,email,groups"
+    - name: CODER_OIDC_GROUP_FIELD
+      value: "groups"
+    - name: CODER_OIDC_GROUP_AUTO_CREATE
+      value: "true"
+    - name: CODER_OIDC_ROLE_FIELD
+      value: "coder_roles"
+    - name: CODER_OIDC_ORG_FIELD
+      value: "coder_org"
+
+# SAML Federation via Keycloak (FORGE-407)
+# Keycloak federates SAML identity providers into the OIDC chain that Coder
+# uses. Configure in Keycloak admin UI or via the Keycloak operator.
+#
+# SAML IdP → Keycloak → Coder (OIDC)
+#
+# Steps:
+#   1. In Keycloak admin: Identity Providers → Add provider → SAML v2.0
+#   2. Set Single Sign-On Service URL to your SAML IdP SSO endpoint.
+#   3. Import or paste your IdP signing certificate.
+#   4. Set First Broker Login flow to "first broker login" (sync users).
+#   5. Coder continues to use Keycloak as its OIDC provider. No Coder change needed.
+#
+keycloak:
+  enabled: true
+  auth:
+    adminUser: "admin"
+    # adminPassword must come from a K8s secret; do not set inline.
+    existingSecret: "forge-keycloak-admin"
+    existingSecretKey: "admin-password"
+
+  # OIDC provider config for Coder (injected as env vars in coderd above).
+  oidcConfig:
+    issuerURL: "https://keycloak.forge.internal/realms/forge"
+    clientID: "coder"
+    # clientSecret is injected via CODER_OIDC_CLIENT_SECRET from a K8s secret.
+    clientSecretRef:
+      name: "forge-keycloak-oidc-secret"
+      key: "client-secret"
+    scopes: ["openid", "profile", "email", "groups"]
+    groupField: "groups"
+    roleField: "roles"
+
+  # SAML federation is configured post-install in Keycloak admin UI.
+  # Document IdP metadata URL for operators:
+  samlIdP:
+    # metadataURL is fetched from your enterprise IdP (Okta, Azure AD, ADFS).
+    # Example: https://your-idp.example.com/app/metadata
+    metadataURL: ""
+    # nameIDFormat must match what your IdP sends.
+    nameIDFormat: "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress"
+    # signRequests controls whether Keycloak signs outbound SAML requests.
+    signRequests: true

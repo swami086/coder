@@ -1,0 +1,56 @@
+# Forge HA & Scale Helm values overlay (S3)
+# Implements PP-12 (multi-replica coderd), PP-13 (Postgres HA), PP-14 (external provisioners)
+# Apply with: helm upgrade forge-coder ./helm/coder -f values-ha.yaml
+
+coder:
+  replicaCount: 3
+
+  resources:
+    requests:
+      cpu: "1"
+      memory: "3Gi"
+    limits:
+      cpu: "4"
+      memory: "12Gi"
+
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 2
+
+  # External Postgres HA (CloudNativePG)
+  postgres:
+    host: "forge-postgres-rw.coder.svc.cluster.local"
+    port: 5432
+    database: "coder"
+    passwordSecret:
+      name: forge-postgres-secret
+      key: password
+    sslmode: "require"
+
+provisionerd:
+  enabled: true
+  replicaCount: 5
+  resources:
+    requests:
+      cpu: "250m"
+      memory: "256Mi"
+    limits:
+      cpu: "1"
+      memory: "1Gi"
+
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 120
+    targetCPUUtilizationPercentage: 70
+
+# Workspace proxy configuration (deploy separately per region).
+# See deploy/helm/forge-coder/charts/workspace-proxy/README.md.
+# Example per-region install:
+#   helm install forge-wsproxy-us-east ./charts/workspace-proxy/ \
+#     --set coder.primaryURL=https://coder.forge.internal \
+#     --set accessURL=https://proxy-us-east.forge.internal
+workspaceProxy:
+  # enabled=false means proxies are managed separately (recommended for multi-region).
+  enabled: false
+  replicaCount: 3

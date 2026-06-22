@@ -1,0 +1,43 @@
+# Forge AI Bridge Helm values overlay (S1)
+# Apply with: helm upgrade forge-coder ./helm/coder -f values-aibridge.yaml
+# Requires: External Secrets Operator (ESO) secret 'forge-aibridge-secret' in the coder namespace.
+
+coderd:
+  env:
+    # Enable Forge AI Bridge feature (wraps aibridge recorder with ForgeRecorder)
+    - name: FORGE_AIBRIDGE
+      value: "1"
+    # When set to "1", requests exceeding the budget are blocked (not just logged)
+    - name: FORGE_AI_BUDGET_ENFORCE
+      value: "0"
+    # Atomic provenance sink URL (injected from ESO)
+    - name: FORGE_ATOMIC_URL
+      valueFrom:
+        secretKeyRef:
+          name: forge-aibridge-secret
+          key: atomic-url
+          optional: true
+    # OpenTelemetry collector endpoint
+    - name: FORGE_OTEL_ENDPOINT
+      valueFrom:
+        secretKeyRef:
+          name: forge-aibridge-secret
+          key: otel-endpoint
+          optional: true
+    # Path to MCP policy file (mounted via ConfigMap)
+    - name: FORGE_MCP_POLICY_PATH
+      value: "/etc/forge/mcp-policy.yaml"
+
+  extraVolumeMounts:
+    - name: forge-mcp-policy
+      mountPath: /etc/forge
+      readOnly: true
+
+  extraVolumes:
+    - name: forge-mcp-policy
+      configMap:
+        name: forge-mcp-policy
+
+# AI Gateway integration — workspace agents use this URL as their LLM endpoint.
+# Injected into workspaces by the forge-kubernetes template (S8).
+aiGatewayURL: "https://ai-gateway.forge.internal"

@@ -1,0 +1,19 @@
+apiVersion: v2
+name: forge-workspace-proxy
+description: |
+  Coder workspace proxy chart for the Forge distro. Deploys one or more
+  regional workspace proxies (coder wsproxy server) to reduce latency for
+  globally distributed teams. Implements Coder Premium workspace proxy
+  parity (PP-14, FORGE-301).
+type: application
+version: 0.1.0
+appVersion: "2.20.0"
+keywords:
+  - forge
+  - coder
+  - workspace-proxy
+home: https://github.com/coder/coder
+maintainers:
+  - name: Forge
+    email: forge@coder.com
+dependencies: []

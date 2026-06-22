@@ -1,0 +1,10 @@
+apiVersion: v2
+name: forge-boundary-proxy
+description: |
+  Forge Agent Firewall egress proxy. Deploys the forge-boundary-proxy
+  as a DaemonSet (one per node) and injects HTTP_PROXY env vars into
+  workspace pods. Implements Coder Premium Agent Firewall parity
+  (PP-11, FORGE-201).
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

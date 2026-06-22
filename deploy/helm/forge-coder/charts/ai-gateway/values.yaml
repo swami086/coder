@@ -1,0 +1,134 @@
+# Forge AI Gateway default values.
+# Override per environment with -f values-<env>.yaml.
+
+replicaCount: 2
+
+image:
+  repository: ghcr.io/berriai/litellm
+  tag: "main-latest"
+  pullPolicy: IfNotPresent
+
+# Resource limits per replica (sized for 2K-user Coder CVA reference).
+resources:
+  requests:
+    cpu: "500m"
+    memory: "512Mi"
+  limits:
+    cpu: "2"
+    memory: "2Gi"
+
+# LiteLLM-specific configuration.
+litellm:
+  # masterKey is the LiteLLM master key used for virtual key management.
+  # Must be set via existingSecret or the masterKey field.
+  masterKey: ""
+  existingSecret: ""        # Name of K8s Secret with key "master-key"
+  existingSecretKey: "master-key"
+
+  # Database configuration (for LiteLLM spend tracking + virtual keys).
+  database:
+    existingSecret: "forge-gateway-pg"   # Secret with key "url"
+    existingSecretKey: "url"
+
+  # Router settings: latency-based routing with retries and fallback.
+  routerSettings:
+    routing_strategy: latency-based-routing
+    num_retries: 2
+    fallbacks: []          # e.g. [{gpt-4o: [gpt-4o-mini]}]
+    allowed_fails: 3
+
+  # Model list injected into the LiteLLM config.yaml.
+  # See: https://docs.litellm.ai/docs/proxy/configs
+  models: []
+  # Example:
+  # - model_name: gpt-4o
+  #   litellm_params:
+  #     model: openai/gpt-4o
+  #     api_key: os.environ/OPENAI_API_KEY
+
+# Ingress for the AI Gateway endpoint (TLS required in production).
+ingress:
+  enabled: true
+  className: "nginx"
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "0"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "600"
+  host: ai-gateway.forge.internal
+  tls:
+    enabled: true
+    secretName: forge-ai-gateway-tls
+
+# Service configuration.
+service:
+  type: ClusterIP
+  port: 4000
+  targetPort: 4000
+
+# Horizontal Pod Autoscaler.
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+# PodDisruptionBudget.
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+# Security context.
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  fsGroup: 1000
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: false  # LiteLLM writes temp files
+  capabilities:
+    drop: [ALL]
+
+# Node selector, tolerations, affinity (empty = any node).
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+# Extra environment variables injected into the gateway container.
+# Use for provider API keys via ExternalSecret to K8s Secret.
+extraEnv: []
+# Example (ESO to K8s Secret):
+# - name: OPENAI_API_KEY
+#   valueFrom:
+#     secretKeyRef:
+#       name: forge-provider-keys
+#       key: openai-api-key
+
+# ServiceAccount for the gateway pod.
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+# External Secrets Operator integration for provider keys.
+# When enabled, ESO creates a K8s Secret from OpenBao/Vault paths.
+externalSecrets:
+  enabled: false
+  # secretStore is the ESO SecretStore or ClusterSecretStore name.
+  secretStore:
+    name: "forge-openbao"
+    kind: "ClusterSecretStore"
+  # targetSecret is the name of the K8s Secret ESO will create.
+  targetSecret: "forge-provider-keys"
+  # refreshInterval controls how often ESO re-fetches from OpenBao.
+  refreshInterval: "1h"
+  # providerKeys lists the keys to fetch from OpenBao.
+  # secretKey: key in the resulting K8s Secret
+  # vaultPath: path in OpenBao (e.g. "secret/forge/providers/openai")
+  # property: field within that secret (default: "value")
+  providerKeys:
+    - secretKey: OPENAI_API_KEY
+      vaultPath: "secret/forge/providers/openai"
+      property: "api_key"
+    - secretKey: ANTHROPIC_API_KEY
+      vaultPath: "secret/forge/providers/anthropic"
+      property: "api_key"

@@ -1,0 +1,14 @@
+Forge Workspace Proxy deployed!
+
+Access URL: {{ .Values.accessURL }}
+
+Steps to register this proxy with Coder:
+1. Generate a proxy token on your primary Coder deployment:
+   coder wsproxy create --name {{ .Release.Name }} --display-name "{{ .Release.Name }}"
+2. Store the token in the K8s secret:
+   kubectl create secret generic {{ .Values.coder.proxyTokenSecret.name }} \
+     --from-literal={{ .Values.coder.proxyTokenSecret.key }}=<TOKEN>
+3. The proxy will register automatically on next pod restart.
+
+Verify registration:
+   coder wsproxy list

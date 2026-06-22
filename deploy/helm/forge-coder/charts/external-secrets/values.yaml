@@ -1,0 +1,21 @@
+# Forge External Secrets configuration.
+# Deploy AFTER OpenBao is running and accessible from the cluster.
+
+openbao:
+  # server is the OpenBao server URL reachable from within the cluster.
+  server: "http://openbao.openbao.svc.cluster.local:8200"
+  # auth configures Kubernetes authentication.
+  auth:
+    # mountPath is the Kubernetes auth mount in OpenBao.
+    mountPath: "kubernetes"
+    # role is the OpenBao Kubernetes auth role for ESO.
+    role: "forge-eso"
+  # tokenSecret is a K8s Secret containing the OpenBao service account token.
+  # Leave empty to use the pod's ServiceAccount token automatically.
+  tokenSecret: ""
+  # caBundle is the base64-encoded CA cert for OpenBao TLS (leave empty for HTTP).
+  caBundle: ""
+
+# namespace controls which K8s namespace the ClusterSecretStore targets.
+# Leave empty to allow cross-namespace access.
+namespace: ""

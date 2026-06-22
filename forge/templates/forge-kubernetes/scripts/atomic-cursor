@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# atomic-cursor: Forge Cursor agent instrumentation hook.
+# Records Cursor agent sessions to the Atomic provenance API.
+#
+# Usage: atomic-cursor install [--force]
+#        atomic-cursor record-start <session-id>
+#        atomic-cursor record-end <session-id>
+#
+# Environment variables:
+#   ATOMIC_URL     - Atomic API endpoint (e.g. https://atomic.forge.internal)
+#   ATOMIC_TOKEN   - Atomic API bearer token (from OpenBao/ESO)
+#   AI_GATEWAY_URL - Forge AI Gateway URL (e.g. https://ai-gateway.forge.internal)
+
+set -euo pipefail
+
+ATOMIC_CURSOR_VERSION="0.1.0"
+INSTALL_DIR="${HOME}/.local/bin"
+
+cmd_install() {
+  local force=false
+  for arg in "$@"; do
+    [[ "$arg" == "--force" ]] && force=true
+  done
+
+  # Check if already installed and force not set.
+  if [[ -f "${INSTALL_DIR}/atomic-cursor" ]] && ! $force; then
+    echo "atomic-cursor already installed at ${INSTALL_DIR}/atomic-cursor" >&2
+    echo "Use --force to reinstall." >&2
+    return 0
+  fi
+
+  mkdir -p "${INSTALL_DIR}"
+  # Copy ourselves to the install dir.
+  cp "$(realpath "$0")" "${INSTALL_DIR}/atomic-cursor"
+  chmod +x "${INSTALL_DIR}/atomic-cursor"
+
+  # Ensure the install dir is on PATH.
+  if [[ ":${PATH}:" != *":${INSTALL_DIR}:"* ]]; then
+    echo "export PATH=\"${INSTALL_DIR}:\$PATH\"" >> "${HOME}/.bashrc"
+    echo "export PATH=\"${INSTALL_DIR}:\$PATH\"" >> "${HOME}/.profile" 2>/dev/null || true
+    echo "Added ${INSTALL_DIR} to PATH in ~/.bashrc" >&2
+  fi
+
+  # Configure AI gateway environment if set.
+  if [[ -n "${AI_GATEWAY_URL:-}" ]]; then
+    local profile_snippet="${INSTALL_DIR}/../etc/forge-ai-env.sh"
+    mkdir -p "$(dirname "$profile_snippet")"
+    cat > "$profile_snippet" <<EOF
+# Forge AI Gateway environment (written by atomic-cursor install)
+export OPENAI_BASE_URL="${AI_GATEWAY_URL}/v1"
+export ANTHROPIC_BASE_URL="${AI_GATEWAY_URL}/anthropic"
+# OPENAI_API_KEY and ANTHROPIC_API_KEY are NOT set here; agents use CODER_SESSION_TOKEN.
+EOF
+    echo "source ${profile_snippet}" >> "${HOME}/.bashrc"
+    echo "Configured AI Gateway at ${AI_GATEWAY_URL}" >&2
+  fi
+
+  echo "atomic-cursor ${ATOMIC_CURSOR_VERSION} installed successfully" >&2
+}
+
+cmd_record_start() {
+  local session_id="${1:-unknown}"
+  _post_atomic "{\"event\":\"session_start\",\"session_id\":\"${session_id}\",\"version\":\"${ATOMIC_CURSOR_VERSION}\"}"
+}
+
+cmd_record_end() {
+  local session_id="${1:-unknown}"
+  _post_atomic "{\"event\":\"session_end\",\"session_id\":\"${session_id}\",\"version\":\"${ATOMIC_CURSOR_VERSION}\"}"
+}
+
+_post_atomic() {
+  local payload="$1"
+  if [[ -z "${ATOMIC_URL:-}" ]] || [[ -z "${ATOMIC_TOKEN:-}" ]]; then
+    # Silently skip if Atomic is not configured.
+    return 0
+  fi
+  curl -s -o /dev/null \
+    -X POST "${ATOMIC_URL}/api/v1/events" \
+    -H "Authorization: Bearer ${ATOMIC_TOKEN}" \
+    -H "Content-Type: application/json" \
+    -d "${payload}" || true  # Best-effort; do not fail agent on Atomic outage.
+}
+
+# Dispatch commands.
+case "${1:-help}" in
+  install)       shift; cmd_install "$@" ;;
+  record-start)  shift; cmd_record_start "$@" ;;
+  record-end)    shift; cmd_record_end "$@" ;;
+  version)       echo "atomic-cursor ${ATOMIC_CURSOR_VERSION}" ;;
+  help|--help|-h)
+    echo "Usage: atomic-cursor <command> [args]"
+    echo "Commands: install, record-start, record-end, version, help"
+    ;;
+  *)
+    echo "Unknown command: ${1}" >&2
+    exit 1
+    ;;
+esac

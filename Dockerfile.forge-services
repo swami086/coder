@@ -1,0 +1,43 @@
+FROM golang:1.26-alpine AS builder
+
+RUN apk add --no-cache git ca-certificates
+
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+
+COPY . .
+
+# Build all forge service binaries
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" \
+    -o /out/forge-aibridge-shim ./cmd/forge-aibridge-shim/
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" \
+    -o /out/forge-mission-control ./cmd/forge-mission-control/
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" \
+    -o /out/forge-governance ./cmd/forge-governance/
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" \
+    -o /out/forge-identity-bridge ./cmd/forge-identity-bridge/
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" \
+    -o /out/forge-scim ./cmd/forge-scim/
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" \
+    -o /out/forge-branding ./cmd/forge-branding/
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" \
+    -o /out/forge-boundary-proxy ./cmd/forge-boundary-proxy/
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" \
+    -o /out/forge-boundary-reconciler ./cmd/forge-boundary-reconciler/
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" \
+    -o /out/forge-coder ./cmd/forge-coder/
+
+# Final minimal runtime image
+FROM alpine:3.20
+
+RUN apk add --no-cache ca-certificates wget curl bash
+
+COPY --from=builder /out/ /usr/local/bin/
+
+# Default to the fat binary
+ENTRYPOINT ["/usr/local/bin/forge-coder"]
+CMD ["--help"]
+
+LABEL org.opencontainers.image.source=https://github.com/swami086/coder
+LABEL org.opencontainers.image.description="Forge Coder services: all forge controller binaries"

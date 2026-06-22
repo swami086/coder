@@ -1,0 +1,44 @@
+# Image for the forge-boundary-proxy binary.
+# Built from cmd/forge-boundary-proxy/ in the Forge repo.
+image:
+  repository: ghcr.io/coder/forge-boundary-proxy
+  tag: "latest"
+  pullPolicy: IfNotPresent
+
+# Listen address inside each workspace pod.
+proxy:
+  listenAddr: ":8888"
+  policyConfigMap: "forge-boundary-policy"
+
+# Default allow-list policy.
+# AI Gateway, package mirrors, and version control are allowed by default.
+# Everything else is denied.
+defaultPolicy:
+  allowed_hosts:
+    - "ai-gateway.forge.internal"
+    - "*.pkg.dev"
+    - "*.pypi.org"
+    - "pypi.org"
+    - "*.npmjs.com"
+    - "registry.npmjs.org"
+    - "*.registry-1.docker.io"
+    - "registry-1.docker.io"
+    - "ghcr.io"
+    - "*.ghcr.io"
+    - "github.com"
+    - "*.github.com"
+    - "gitlab.com"
+    - "*.gitlab.com"
+
+resources:
+  requests:
+    cpu: "50m"
+    memory: "64Mi"
+  limits:
+    cpu: "200m"
+    memory: "256Mi"
+
+# SIEM / Wazuh fan-out (optional).
+siem:
+  otlpEndpoint: ""
+  wazuhEndpoint: ""
