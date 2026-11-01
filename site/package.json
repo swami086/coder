@@ -92,7 +92,7 @@
 		"monaco-editor": "0.55.1",
 		"motion": "12.40.0",
 		"pretty-bytes": "6.1.1",
-		"radix-ui": "1.4.3",
+		"radix-ui": "1.8.1",
 		"react": "19.2.6",
 		"react-color": "2.19.3",
 		"react-confetti": "6.4.0",
